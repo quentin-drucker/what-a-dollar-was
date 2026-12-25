@@ -8,7 +8,9 @@ One dollar, ten everyday things, 1913 to 2026. Turn back the years and watch the
 
 ## The trailer
 
-[Watch the 27-second trailer, with sound](https://quentin-drucker.github.io/what-a-dollar-was/trailer.mp4)
+https://github.com/user-attachments/assets/5957b510-4e49-47bb-9f71-cb903e439a31
+
+If it does not play here, [watch it on the site](https://quentin-drucker.github.io/what-a-dollar-was/trailer.mp4). Turn your sound on.
 
 | Turn the coin | Type any year | Meet the history |
 |:---:|:---:|:---:|
