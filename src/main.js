@@ -123,12 +123,14 @@ function choose(i) {
   if (i === state.item) return;
   state.item = i; sound.wake(); sound.settle(); drawChart(); show();
 }
-function go(year, { quiet = true, follow = false, passing = false } = {}) {
+let landing;
+function go(year, { quiet = true, follow = false } = {}) {
   year = Math.max(FIRST, Math.min(LAST, Math.round(year)));
   if (year === state.year) return;
   state.year = year; sound.tick();
   const e = eventAt(year);
-  if (e) { if (!passing) sound.press(); if (follow) { const i = ITEMS.findIndex(x => x.id === e.item); stage.select(i, true); state.item = i; drawChart(); } }
+  clearTimeout(landing); if (e) landing = setTimeout(sound.press, 90); // the press falls where you stop, not on every event you pass
+  if (e) { if (follow) { const i = ITEMS.findIndex(x => x.id === e.item); stage.select(i, true); state.item = i; drawChart(); } }
   show({ quiet });
 }
 
@@ -141,8 +143,8 @@ function glide(to, done) {
   const from = state.year, t0 = performance.now(), length = Math.min(2600, 500 + Math.abs(to - from) * 22);
   const frame = t => {
     const k = Math.max(0, Math.min(1, (t - t0) / length)), e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
-    go(from + (to - from) * e, { passing: true });
-    if (k < 1) ride = requestAnimationFrame(frame); else { ride = 0; if (eventAt(state.year)) sound.press(); done?.(); }
+    go(from + (to - from) * e);
+    if (k < 1) ride = requestAnimationFrame(frame); else { ride = 0; done?.(); }
   };
   ride = requestAnimationFrame(frame);
 }
