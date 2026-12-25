@@ -54,7 +54,7 @@ button:disabled { opacity: .5; cursor: default; }
 #cited { margin-top: 10px; font-size: 1rem; line-height: 1.45; }
 a { color: inherit; text-underline-offset: 3px; } a:hover { text-decoration-thickness: 3px; }
 .pair { display: flex; gap: 8px; margin-top: 18px; }
-.pair button { flex: 1; padding-inline: 6px; }
+.pair button { flex: 1; padding-inline: 4px; gap: 4px; white-space: nowrap; } .pair .icon { width: 18px; height: 18px; }
 
 #good { grid-area: good; display: flex; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 6px 0 14px; }
 #good > div { flex: 0 1 470px; }
@@ -105,6 +105,7 @@ thead th { position: sticky; top: 0; background: var(--ink); color: var(--paper)
 th, td { padding: 6px 9px; text-align: right; } th:first-child { text-align: left; } tbody tr:nth-child(5n) > * { border-bottom: 1px solid; }
 
 @media (max-height: 760px) and (min-width: 1001px) { main { padding-top: 12px; } header { padding-bottom: 10px; } #line { --h: 44px; } #year { margin-bottom: 10px; } #era { margin-top: 16px; } #story h2 { font-size: 1.45rem; } }
+@media (max-width: 1340px) and (min-width: 1001px) { .pair [data-icon] { display: none; } }
 @media (max-width: 1240px) { #ticks .minor { display: none; } }
 
 /* Tablets: the two columns move above the coin. */

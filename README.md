@@ -8,13 +8,15 @@ One dollar, ten everyday things, 1913 to 2026. Turn back the years and watch the
 
 ## The trailer
 
-https://github.com/user-attachments/assets/5957b510-4e49-47bb-9f71-cb903e439a31
+https://github.com/user-attachments/assets/57060a8d-d446-44e6-9581-f3e2088af57f
 
 If it does not play here, [watch it on the site](https://quentin-drucker.github.io/what-a-dollar-was/trailer.mp4). Turn your sound on.
 
-| Turn the coin | Type any year | Meet the history |
-|:---:|:---:|:---:|
-| ![A hand drags the coin around and clicks the sugar label](docs/turn.webp) | ![Typing 1933 brings up taller piles and the story of that year](docs/type.webp) | ![Gold bars, a dime, an oil barrel, a snowflake, a house and a hen rise in turn on the pedestal](docs/history.webp) |
+| Turn the coin | Drag through the years |
+|:---:|:---:|
+| ![A hand drags the coin around and clicks the sugar label](docs/turn.webp) | ![The year marker slides along the chart and the piles grow and shrink](docs/travel.webp) |
+| **Type any year** | **Meet the history** |
+| ![Typing 1933 brings up taller piles and the story of that year](docs/type.webp) | ![Gold bars, a dime, an oil barrel, a snowflake, a house and a hen rise in turn on the pedestal](docs/history.webp) |
 
 ## What you can do
 
@@ -22,6 +24,7 @@ If it does not play here, [watch it on the site](https://quentin-drucker.github.
 - **Turn the coin**, or click a label, to bring any good to the front. The chart follows it. When a dollar no longer buys a whole one, the missing part is only dotted in.
 - **Meet the history.** 23 events, from the founding of the Federal Reserve to the 2026 oil shock, each bring up an engraved centerpiece, the item they hit hardest, and links to the sources behind the story.
 - **Watch the ink.** It follows the seal on the paper money of the time: gold, then silver-certificate blue, then Federal Reserve green.
+- **Listen.** Years pass like banknotes under a thumb, a press comes down when you land on an event, a silver dollar is set on the counter when the money changes, and every good lands like what it is.
 - **Compare with wages.** Each price also shows how long it took to earn at the federal minimum wage.
 
 ## The numbers
@@ -49,7 +52,7 @@ Text is at least 16 pixels, buttons are at least 44 pixels tall, and nothing sit
 
 ## How it works
 
-Three.js, plain JavaScript and Vite. There are no model, texture or sound files: the goods, labels, centerpieces and sounds are all made in code. The engraved look is a shader that turns light into line width and doubles or halves the line spacing with distance, so the lines keep a steady pitch on screen.
+Three.js, plain JavaScript and Vite. There are no model, texture or sound files: the goods, labels, icons, centerpieces and sounds are all made in code. The sounds are small physical models of struck wood, tin, glass and silver, and of paper and powder ([`src/foley.js`](src/foley.js)). The engraved look is a shader that turns light into line width and doubles or halves the line spacing with distance, so the lines keep a steady pitch on screen.
 
 ```
 npm install

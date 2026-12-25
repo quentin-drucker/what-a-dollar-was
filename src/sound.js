@@ -1,15 +1,17 @@
 import { render, room } from './foley.js';
-let ctx, out, on = true; const takes = {}, last = {}, TAKES = 5;
+let ctx, out, on = true; const LEVEL = 0.6, takes = {}, last = {}, TAKES = 5;
 export function wake() {
   if (ctx) return void (ctx.state === 'suspended' && ctx.resume());
-  ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = on ? 1 : 0;
+  ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = on ? LEVEL : 0;
   const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 6;
   const space = ctx.createConvolver(), wet = ctx.createGain(), tail = ctx.createBuffer(2, ctx.sampleRate * 0.42, ctx.sampleRate);
   for (const side of [0, 1]) tail.copyToChannel(room(ctx.sampleRate, side), side);
   space.normalize = false; space.buffer = tail; wet.gain.value = 0.3;
-  out.connect(limit); out.connect(space).connect(wet).connect(limit); limit.connect(ctx.destination);
+  out.connect(limit); out.connect(space).connect(wet).connect(limit); 
+  const ceiling = ctx.createWaveShaper(); ceiling.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(i / 512 - 1) * 0.9); // rounds off a burst instead of clipping it
+  limit.connect(ceiling).connect(ctx.destination);
 }
-export function setSound(v) { on = v; if (ctx) out.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.03); }
+export function setSound(v) { on = v; if (ctx) out.gain.setTargetAtTime(v ? LEVEL : 0, ctx.currentTime, 0.03); }
 // Every hit is a different take at a slightly different speed, so nothing repeats like a machine.
 function hit(name, level, { gap = 0.03, pan = 0, speed = 1 } = {}) {
   const now = ctx?.currentTime;
