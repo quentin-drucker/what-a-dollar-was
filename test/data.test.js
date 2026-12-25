@@ -30,6 +30,8 @@ test('claims made in the event texts hold', () => {
   assert.deepEqual(years.filter(y => y > 1954 && change(y) < 0), [1955, 2009]);
   assert.ok(years.filter(y => y > 1981 && y !== 2022).every(y => change(y) < change(2022)) && change(1981) > change(2022));
   assert.ok(price('eggs', 2016) * 12 < 1.7);
+  assert.ok(price('sugar', 1921) < price('sugar', 1920) / 2, 'sugar fell hard in 1921');
+  assert.ok(price('gas', 1991) < price('gas', 1990), 'gasoline slipped back after the Gulf War');
   assert.ok(price('bread', 2020) > price('bread', 2019) && price('bacon', 2020) < price('bacon', 2019) * 1.1);
 });
 test('events are in order, one per year, and point at real items', () => {
@@ -37,6 +39,7 @@ test('events are in order, one per year, and point at real items', () => {
     assert.ok(!i || e.year > EVENTS[i - 1].year);
     assert.ok(ITEMS.some(x => x.id === e.item) && perDollar(e.item, e.year) > 0, String(e.year));
     assert.doesNotMatch(e.text, /NaN|undefined|null/);
+    assert.ok(e.sources.length && e.sources.every(([name, url]) => name && new URL(url).protocol === 'https:'), `${e.year} needs sources`);
   });
   assert.equal(eraOf(1932), ERAS[0]); assert.equal(eraOf(1933), ERAS[1]); assert.equal(eraOf(2026), ERAS[2]);
 });

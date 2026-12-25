@@ -32,19 +32,29 @@ const labels = ITEMS.map((item, i) => {
   $('#labels').append(b);
   return b;
 });
-stage.each(() => labels.forEach((b, i) => {
-  const { x, y, near } = stage.foot(i), show = Math.max(0, Math.min(1, near * 2 + 0.6));
-  b.style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  b.style.opacity = i === state.item ? 0 : show;
-  b.style.pointerEvents = show > 0.4 && i !== state.item ? 'auto' : 'none';
-}));
+stage.each(() => {
+  const placed = [];
+  // Front to back. The caption below names the front good; the centerpiece hides the one right behind it.
+  labels.map((b, i) => ({ b, i, ...stage.foot(i) })).sort((p, q) => q.near - p.near).forEach(({ b, i, x, y, near, width }) => {
+    const w = b.offsetWidth, h = b.offsetHeight, off = x < -20 || x > width + 20;
+    let show = i === state.item || off ? 0 : Math.max(0, Math.min(1, (near + 0.97) * 8));
+    x = Math.max(w / 2 + 2, Math.min(width - w / 2 - 2, x));
+    if (show) { // where two labels would touch, the one behind moves up
+      for (const p of placed) if (Math.abs(p.x - x) < (p.w + w) / 2 + 4) y = Math.min(y, p.y - h - 4);
+      if (y < h / 2) show = 0; else placed.push({ x, y, w }); // no room on the smallest screens
+    }
+    b.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    b.style.opacity = show; b.style.visibility = show ? 'visible' : 'hidden';
+  });
+});
 
 // The chart follows the chosen good
 const chart = $('#chart'), time = $('#time'), SPAN = LAST - FIRST;
 Object.assign(time, { min: FIRST, max: LAST });
 const pos = year => (year - FIRST) / SPAN * 100;
 $('#ticks').innerHTML = EVENTS.map(e => `<i data-year="${e.year}" style="left:${pos(e.year)}%"></i>`).join('')
-  + [1913, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2026].map(y => `<span style="left:${pos(y)}%"${(y % 20 && y !== 1913 && y !== 2026) || y === 1920 ? ' class="minor"' : ''}>${y}</span>`).join('');
+  + [1913, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2026].map(y => `<span style="left:${pos(y)}%"${(y % 20 && y !== 1913 && y !== 2026) || y === 1920 ? ' class="minor"' : y === 1940 || y === 1980 || y === 2000 ? ' class="mid"' : ''}>${y}</span>`).join('');
+const cite = e => e.sources.map(([name, url]) => `<a href="${url}">${name}</a>`).join(', ');
 function drawChart() {
   const { id, name, many } = ITEMS[state.item], pts = [];
   let max = 0;
@@ -52,7 +62,7 @@ function drawChart() {
   const xy = pts.map(([x, n]) => `${x} ${(100 - n / max * 96).toFixed(2)}`).join('L');
   chart.setAttribute('viewBox', `0 0 ${SPAN} 100`);
   chart.innerHTML = `<path class="area" d="M${pts[0][0]} 100L${xy}L${SPAN} 100Z"/><path class="curve" d="M${xy}"/>`;
-  $('#axis').textContent = `${name === 'Eggs' || name === 'Stamps' ? name : `${name}, in ${many},`} per dollar. Peak: ${amount(max)}`;
+  $('#axis').textContent = `${name} per dollar. Peak: ${amount(max)} ${many}`;
 }
 
 function show({ quiet = false, snap = false } = {}) {
@@ -75,6 +85,7 @@ function show({ quiet = false, snap = false } = {}) {
   if ($('#story').dataset.year !== String(told.year)) {
     $('#story').dataset.year = told.year;
     $('#story h2').textContent = told.title; $('#story .text').textContent = told.text;
+    $('#cited').innerHTML = `Source${told.sources.length > 1 ? 's' : ''}: ${cite(told)}`;
   }
   const ago = year - told.year;
   $('#story .when').textContent = ago ? `${told.year}, ${ago} year${ago > 1 ? 's' : ''} earlier` : String(year);
@@ -156,6 +167,7 @@ const turn = by => { const i = (state.item + by + ITEMS.length) % ITEMS.length; 
 $('#left').onclick = () => turn(-1); $('#right').onclick = () => turn(1);
 let rolled = 0;
 $('#stage').addEventListener('wheel', e => {
+  if (document.documentElement.scrollHeight > innerHeight + 1) return; // small screens scroll the page instead
   e.preventDefault(); rolled += e.deltaMode ? e.deltaY * 30 : e.deltaY;
   const n = Math.trunc(rolled / 50); if (n) { rolled -= n * 50; step(Math.max(-3, Math.min(3, n))); }
 }, { passive: false });
@@ -190,6 +202,7 @@ $('#sources').onclick = () => {
     let html = `<thead><tr><th scope="col">Year</th>${ITEMS.map(x => `<th scope="col">${quoted[x.id][0]}</th>`).join('')}<th scope="col">$1 in ${LAST}</th></tr></thead><tbody>`;
     for (let y = LAST; y >= FIRST; y--) html += `<tr><th scope="row">${y}</th>${ITEMS.map(x => { const p = price(x.id, y); return `<td>${p ? money(p * quoted[x.id][1]) + (estimated(x.id, y) ? '*' : '') : 'none'}</td>`; }).join('')}<td>$${worthNow(y).toFixed(2)}</td></tr>`;
     table.innerHTML = html + '</tbody>';
+    $('#history').innerHTML = EVENTS.map(e => `<li><b>${e.year}, ${e.title}.</b> ${cite(e)}</li>`).join('');
   }
   $('#book').showModal();
 };
@@ -197,11 +210,11 @@ $('#book').onclick = e => { if (e.target === $('#book')) $('#book').close(); };
 
 // Guilloche behind the coin, in the seal color of the time
 function drawPlate() {
-  const c = $('#plate'), r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, g = c.getContext('2d');
+  const c = $('#plate'), r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d');
   c.width = w * r; c.height = h * r; g.scale(r, r);
   g.strokeStyle = INKS[eraOf(state.year).id][1]; g.lineWidth = 0.8; g.globalAlpha = 0.38;
   const size = Math.max(w * 0.56, h * 0.72);
-  rosette(g, w / 2, h * 0.43, size, { waves: 24, lines: 26, inner: 0.52, depth: 0.09 });
+  rosette(g, w / 2, h * 0.5, size, { waves: 24, lines: 26, inner: 0.52, depth: 0.09 });
 }
 let again; addEventListener('resize', () => { clearTimeout(again); again = setTimeout(drawPlate, 120); });
 
@@ -210,4 +223,4 @@ if (import.meta.env.DEV) window.dollar = { state, go, stage, halt };
 // Open on today's dollar, then run the years backward until the pile is whole
 if (calm.matches) go(FIRST);
 else { let begun = false; const begin = () => { if (!begun) { begun = true; if (state.year === LAST && !ride) glide(FIRST); } }; setTimeout(begin, 1100); }
-hint('Drag the coin to turn it. Scroll or drag the timeline to move through the years.');
+hint('Drag the coin to turn it. Drag the timeline, or type a year, to travel.');

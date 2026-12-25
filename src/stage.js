@@ -139,12 +139,12 @@ export function createStage(canvas, items, { onSelect, onDrop, still }) {
 
   let dragScale = 0.005, W = 1, H = 1, colors = null, onFrame = () => {};
   function resize() {
-    W = canvas.clientWidth; H = canvas.clientHeight;
-    const ratio = Math.min(2, devicePixelRatio || 1), narrow = W < 760;
+    W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
+    const ratio = Math.min(2, devicePixelRatio || 1), narrow = W < 700 && innerWidth <= 700;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); setPixelRatio(ratio);
     camera.aspect = W / H;
-    // Wide: the whole coin fits between the side columns. Narrow: the coin runs off the sides and the front pile fills the view.
-    const half = Math.tan(camera.fov / 2 * Math.PI / 180), width = narrow ? 8.6 : 17.6 * W / Math.min(W - 60, Math.max(620, W - 440)), height = narrow ? 8.2 : H < 560 ? 13 : 10.4;
+    // Wide: the whole coin and its labels fit. Narrow: the coin runs off the sides and the front pile fills the view.
+    const half = Math.tan(camera.fov / 2 * Math.PI / 180), width = narrow ? 8.6 : 16.6, height = narrow ? 8.2 : 11.6;
     const dist = Math.max(width / 2 / (half * camera.aspect), height / 2 / half) + (narrow ? 5 : 3);
     const tilt = 0.47;
     camera.position.set(0, Math.sin(tilt) * dist + 0.8, Math.cos(tilt) * dist);
@@ -185,11 +185,12 @@ export function createStage(canvas, items, { onSelect, onDrop, still }) {
     prop(id) { wanted = id; wake(); },
     inkTo(a, b) { colors = { ink: new THREE.Color(a), seal: new THREE.Color(b) }; wake(); },
     each(f) { onFrame = f; },
-    // Screen position under the front of pile i, and how near the viewer it is (1 front, -1 back)
+    // Where pile i's label goes (below it at the front, above it at the back), and how near the viewer it is (1 front, -1 back)
     foot(i) {
       const a = i * step + turn.x;
-      P.set(Math.sin(a) * (RADIUS + 1.25), 0, Math.cos(a) * (RADIUS + 1.25)).project(camera);
-      return { x: (P.x + 1) / 2 * W, y: (1 - P.y) / 2 * H, near: Math.cos(a) };
+      const near = Math.cos(a), back = Math.max(0, Math.min(1, 0.45 - near * 0.9));
+      P.set(Math.sin(a) * (RADIUS + 2.7), back * 2.9 - 0.2, near * (RADIUS + 1.9)).project(camera);
+      return { x: (P.x + 1) / 2 * W, y: (1 - P.y) / 2 * H, near, width: W };
     },
   };
 }
