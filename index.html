@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What a Dollar Was</title>
+<meta name="description" content="Turn back the years and watch what one US dollar really bought, from 18 loaves of bread in 1913 to half a loaf today. An engraved 3D history with sourced prices.">
+<meta property="og:title" content="What a Dollar Was">
+<meta property="og:description" content="One dollar, ten everyday things, 1913 to 2026. Watch the pile shrink, and see the history that did it.">
+<meta property="og:image" content="https://quentin-drucker.github.io/what-a-dollar-was/preview.jpg">
+<meta property="og:url" content="https://quentin-drucker.github.io/what-a-dollar-was/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#d3e4d5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312352a'/%3E%3Ccircle cx='16' cy='16' r='11.5' fill='none' stroke='%23d3e4d5' stroke-width='1.6' stroke-dasharray='1.6 1.7'/%3E%3Cpath d='M20 11.6c-1-1.5-2.5-2-4-2-2.4 0-4 1.2-4 3 0 4.2 8.2 2.4 8.2 6.6 0 1.9-1.7 3.2-4.2 3.2-1.800 0-3.400-.7-4.3-2.2M16 7v18' fill='none' stroke='%23d3e4d5' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="plate" aria-hidden="true"></canvas>
+<main>
+  <canvas id="stage" role="img" aria-label="A giant silver dollar with piles of goods on it. Each pile is what one dollar bought in the chosen year."></canvas>
+  <div id="labels" role="group" aria-label="Choose a good"></div>
+
+  <header>
+    <h1>What a Dollar Was</h1>
+    <nav aria-label="Options">
+      <button id="sound" aria-pressed="true">Sound on</button>
+      <button id="sources">Prices and sources</button>
+      <button id="reset">Reset</button>
+    </nav>
+  </header>
+
+  <section id="then" aria-label="The dollar in this year">
+    <label><span class="sr">Year, type any from 1913 to 2026</span><input id="year" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" title="Type any year from 1913 to 2026"></label>
+    <p id="worth"></p>
+    <p id="rate"></p>
+    <div id="era"><i aria-hidden="true"></i><div><h2></h2><p></p></div></div>
+  </section>
+
+  <section id="event" aria-label="History">
+    <div id="story" aria-live="polite"><p class="when"></p><h2></h2><p class="text"></p></div>
+    <div class="pair"><button id="before">Earlier event</button><button id="after">Later event</button></div>
+  </section>
+
+  <section id="good" aria-label="Chosen good">
+    <button id="left" aria-label="Previous good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div aria-live="polite"><p id="bought"></p><p id="cost"></p></div>
+    <button id="right" aria-label="Next good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+
+  <footer>
+    <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5v14l11-7z"/><path class="stop" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><span>Play</span></button>
+    <div id="line">
+      <p id="axis"></p>
+      <svg id="chart" aria-hidden="true" preserveAspectRatio="none"></svg>
+      <div id="ticks" aria-hidden="true"></div>
+      <input id="time" type="range" step="1" aria-label="Year">
+    </div>
+  </footer>
+  <p id="hint" role="status"></p>
+</main>
+
+<dialog id="book" aria-labelledby="book-title">
+  <form method="dialog"><h2 id="book-title">Prices and sources</h2><button>Close</button></form>
+  <p>These are national averages for one ordinary version of each item. Quality, package sizes and survey methods changed over a century, so read the long run as a fair picture, not an exact one.</p>
+  <h3>How to read it</h3>
+  <ul>
+    <li><b>Wages rose too.</b> A dollar buys less today, but it also takes far less work to earn. That is why each price is also shown as minutes of work at the federal minimum wage, which began in 1938.</li>
+    <li><b>“Worth” uses the Consumer Price Index</b>, the average cost of everything city households buy, not only these ten things.</li>
+    <li><b>2026 covers January to November.</b> October 2025 was never surveyed for most items because of the government shutdown.</li>
+    <li><b>Years marked * are estimates</b>, drawn between the published years on either side. Food prices for 1978 cover January to April only.</li>
+    <li><b>Some series change along the way.</b> Milk is home-delivered to 1970, then store-bought. Gasoline is leaded to 1975, then unleaded. Stamps show the rate at year end.</li>
+  </ul>
+  <h3>Sources</h3>
+  <ul id="cites">
+    <li>Food, 1913 to 1970: <a href="https://www2.census.gov/library/publications/1975/compendia/hist_stats_colonial-1970/hist_stats_colonial-1970p1-chE.pdf">Historical Statistics of the United States, series E 187–202</a></li>
+    <li>Food, 1971 to 1978: <a href="https://www2.census.gov/library/publications/1978/compendia/statab/99ed/1978-06.pdf">Statistical Abstract of the United States 1978, table 801</a></li>
+    <li>Food since 1980, gasoline since 1976: <a href="https://fred.stlouisfed.org/release?rid=454">Bureau of Labor Statistics average prices, via FRED</a></li>
+    <li>Gasoline, 1929 to 1975: <a href="https://tedb.ornl.gov/fotw/915/">US Department of Energy, Fact 915</a> and <a href="https://www.eia.gov/totalenergy/data/monthly/">EIA Monthly Energy Review, table 9.4</a></li>
+    <li>Stamps: <a href="https://about.usps.com/who/profile/history/domestic-letter-rates-since-1863.htm">USPS Historian, domestic letter rates</a></li>
+    <li>Overall prices: <a href="https://fred.stlouisfed.org/series/CPIAUCNS">Consumer Price Index, all urban consumers</a>. Minimum wage: <a href="https://fred.stlouisfed.org/series/FEDMINNFRWG">US Department of Labor</a></li>
+    <li>History: <a href="https://www.nps.gov/articles/000/sugar-the-first-and-last-food-rationed-on-the-world-war-ii-home-front.htm">National Park Service on rationing</a>, <a href="https://libertystreeteconomics.newyorkfed.org/2015/01/historical-echoes-the-demise-of-silver-certificates/">New York Fed on silver certificates</a>, <a href="https://www.bls.gov/opub/btn/volume-12/historic-coffee-prices-percolated-after-a-bitter-global-supply-crisis.htm">BLS on coffee</a>, <a href="https://www.federalreservehistory.org/">Federal Reserve History</a>, <a href="https://www.eia.gov/todayinenergy/detail.php?id=67424">EIA on 2026 oil prices</a></li>
+  </ul>
+  <h3>Every price</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="Price table"><table></table></div>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
