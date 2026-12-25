@@ -1,30 +1,32 @@
-// Coin and counter sounds, made from sine partials and noise. No audio files.
-let ctx, out, noise, on = true, last = 0;
+import { render, room } from './foley.js';
+let ctx, out, on = true; const takes = {}, last = {}, TAKES = 5;
 export function wake() {
   if (ctx) return void (ctx.state === 'suspended' && ctx.resume());
-  ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = on ? 0.5 : 0;
-  const soft = ctx.createDynamicsCompressor(); soft.threshold.value = -16; out.connect(soft).connect(ctx.destination);
-  noise = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
-  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = on ? 1 : 0;
+  const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 6;
+  const space = ctx.createConvolver(), wet = ctx.createGain(), tail = ctx.createBuffer(2, ctx.sampleRate * 0.42, ctx.sampleRate);
+  for (const side of [0, 1]) tail.copyToChannel(room(ctx.sampleRate, side), side);
+  space.normalize = false; space.buffer = tail; wet.gain.value = 0.3;
+  out.connect(limit); out.connect(space).connect(wet).connect(limit); limit.connect(ctx.destination);
 }
-export function setSound(v) { on = v; if (ctx) out.gain.setTargetAtTime(v ? 0.5 : 0, ctx.currentTime, 0.03); }
-function tone(f, level, decay, delay = 0) {
-  const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(level, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0002, t + decay);
-  o.connect(g).connect(out); o.start(t); o.stop(t + decay + 0.02);
+export function setSound(v) { on = v; if (ctx) out.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.03); }
+// Every hit is a different take at a slightly different speed, so nothing repeats like a machine.
+function hit(name, level, { gap = 0.03, pan = 0, speed = 1 } = {}) {
+  const now = ctx?.currentTime;
+  if (!on || ctx?.state !== 'running' || now - (last[name] ?? -1) < gap) return;
+  last[name] = now;
+  const take = Math.floor(Math.random() * TAKES), key = name + take;
+  if (!takes[key]) { const data = render(name, take, ctx.sampleRate); takes[key] = ctx.createBuffer(1, data.length, ctx.sampleRate); takes[key].copyToChannel(data, 0); }
+  const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
+  s.buffer = takes[key]; s.playbackRate.value = speed * (0.94 + Math.random() * 0.12); g.gain.value = level * (0.8 + Math.random() * 0.3); p.pan.value = pan;
+  s.connect(g).connect(p).connect(out); s.start();
 }
-function hiss(f, q, level, decay) {
-  const t = ctx.currentTime, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0002, t + decay);
-  s.connect(b).connect(g).connect(out); s.start(t, Math.random() * 0.1, decay);
-}
-const ready = () => ctx?.state === 'running' && on;
-export const tick = () => { if (ready()) { hiss(5200, 5, 0.13, 0.025); tone(3100, 0.012, 0.03); } }; // one reed of the coin's edge
-export const chime = () => { if (ready()) for (const [f, l, d] of [[1244, 0.07, 1.5], [2489 * 1.19, 0.035, 1.1], [4470, 0.016, 0.7]]) tone(f, l, d); }; // a silver dollar set ringing
-const BODY = { bread: [190, 900], eggs: [900, 3800], milk: [1650, 4200], coffee: [620, 2600], sugar: [240, 1900], flour: [130, 700], potatoes: [210, 800], bacon: [170, 1100], gas: [410, 1700], stamp: [1200, 5200] };
-export function drop(id, height) {
-  if (!ready() || ctx.currentTime - last < 0.035) return;
-  last = ctx.currentTime;
-  const [f, n] = BODY[id], k = 0.94 + height * 0.3 + Math.random() * 0.08, glass = id === 'milk' || id === 'coffee' || id === 'gas';
-  tone(f * k, glass ? 0.05 : 0.09, glass ? 0.22 : 0.07); hiss(n * k, 1.4, 0.09, 0.05);
+export const tick = () => hit('bill', 0.34, { gap: 0.034 });
+export const press = () => hit('press', 1, { gap: 0.25 });
+export const coin = () => hit('coin', 0.6, { gap: 0.4 });
+export const settle = () => hit('settle', 0.55, { gap: 0.12 });
+let landed = -1;
+export function drop(id, height, pan) { // a tumbling pile, not a drum roll
+  if (!ctx || ctx.currentTime - landed < 0.045) return;
+  landed = ctx.currentTime; hit(id, 0.5 - height * 0.15, { pan, speed: 1 + height * 0.08 });
 }

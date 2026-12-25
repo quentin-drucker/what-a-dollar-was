@@ -4,9 +4,11 @@ import './style.css';
 import { FIRST, LAST, ITEMS, EVENTS, eraOf, lastEvent, eventAt, price, perDollar, estimated, wage, worthNow, change, percent, amount, money } from './data.js';
 import { createStage } from './stage.js';
 import { rosette } from './engrave.js';
+import { ICONS, sealOf } from './icons.js';
 import * as sound from './sound.js';
 
 const $ = s => document.querySelector(s);
+for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = ICONS[i.dataset.icon];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const INKS = { gold: ['#33280f', '#e0a516', '#ebe2b8'], silver: ['#142a45', '#5b98d2', '#d5e3ee'], trust: ['#12352a', '#47a06b', '#d3e4d5'] };
 const HOME = { year: FIRST, item: 0 };
@@ -55,31 +57,44 @@ const pos = year => (year - FIRST) / SPAN * 100;
 $('#ticks').innerHTML = EVENTS.map(e => `<i data-year="${e.year}" style="left:${pos(e.year)}%"></i>`).join('')
   + [1913, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2026].map(y => `<span style="left:${pos(y)}%"${(y % 20 && y !== 1913 && y !== 2026) || y === 1920 ? ' class="minor"' : y === 1940 || y === 1980 || y === 2000 ? ' class="mid"' : ''}>${y}</span>`).join('');
 const cite = e => e.sources.map(([name, url]) => `<a href="${url}">${name}</a>`).join(', ');
+let peak = 1;
+function placePin() {
+  const { year } = state, n = perDollar(ITEMS[state.item].id, year), track = $('#track');
+  track.style.setProperty('--at', pos(year) / 100); track.style.setProperty('--level', n ? 1 - n / peak * 0.96 : 1);
+  $('#past rect').setAttribute('width', year - FIRST);
+  $('#pin .tag').textContent = year;
+  const w = track.clientWidth, half = $('#pin .tag').offsetWidth / 2 + 6, x = Math.max(half - 6, Math.min(w - half + 6, pos(year) / 100 * w));
+  for (const s of $('#ticks').querySelectorAll('span')) s.classList.toggle('under', Math.abs(s.offsetLeft + s.offsetWidth * (s === s.parentNode.querySelector('span') ? 0.5 : s === s.parentNode.lastElementChild ? -0.5 : 0) - x) < half + s.offsetWidth / 2);
+}
+new ResizeObserver(() => peak && $('#past') && placePin()).observe($('#track'));
 function drawChart() {
   const { id, name, many } = ITEMS[state.item], pts = [];
   let max = 0;
   for (let y = FIRST; y <= LAST; y++) { const n = perDollar(id, y); if (n) pts.push([y - FIRST, n]); max = Math.max(max, n); }
   const xy = pts.map(([x, n]) => `${x} ${(100 - n / max * 96).toFixed(2)}`).join('L');
   chart.setAttribute('viewBox', `0 0 ${SPAN} 100`);
-  chart.innerHTML = `<path class="area" d="M${pts[0][0]} 100L${xy}L${SPAN} 100Z"/><path class="curve" d="M${xy}"/>`;
+  const area = `M${pts[0][0]} 100L${xy}L${SPAN} 100Z`; // the years already travelled are inked in; the rest wait in outline
+  chart.innerHTML = `<clipPath id="past"><rect y="-10" height="120"/></clipPath><path class="area" d="${area}"/><path class="curve" d="M${xy}"/><g clip-path="url(#past)"><path class="area" d="${area}"/><path class="curve" d="M${xy}"/></g>`;
+  peak = max;
   $('#axis').textContent = `${name} per dollar. Peak: ${amount(max)} ${many}`;
 }
 
 function show({ quiet = false, snap = false } = {}) {
   const { year } = state, item = ITEMS[state.item], era = eraOf(year), told = lastEvent(year), now = eventAt(year);
   const field = $('#year'); if (document.activeElement !== field || !quiet) field.value = year;
-  time.value = year; time.style.setProperty('--at', pos(year) / 100);
+  time.value = year; placePin();
   time.setAttribute('aria-valuetext', `${year}${now ? `, ${now.title}` : ''}`);
   $('#worth').innerHTML = year === LAST ? 'This is today’s dollar.' : `One dollar then had the buying power of <b>$${worthNow(year).toFixed(2)}</b> in ${LAST}.`;
   const c = change(year);
   $('#rate').textContent = c == null ? 'Our price record begins here.' : Math.abs(c) < 0.0005 ? 'Prices held steady that year.' : `Prices ${c > 0 ? 'rose' : 'fell'} ${percent(c)} ${year === LAST ? 'from 2025, through November' : 'that year'}.`;
 
   if (document.body.dataset.era !== era.id) {
+    if (document.body.dataset.era) sound.coin();
     document.body.dataset.era = era.id;
     const [ink, seal, paper] = INKS[era.id];
     for (const [k, v] of Object.entries({ ink, seal, paper })) document.documentElement.style.setProperty(`--${k}`, v);
     $('meta[name=theme-color]').content = paper;
-    $('#era h2').textContent = era.title; $('#era p').textContent = era.text;
+    $('#era i').innerHTML = sealOf(era.id); $('#era h2').textContent = era.title; $('#era p').textContent = era.text;
     stage.inkTo(ink, seal); drawPlate();
   }
   if ($('#story').dataset.year !== String(told.year)) {
@@ -92,7 +107,7 @@ function show({ quiet = false, snap = false } = {}) {
   $('#event').classList.toggle('now', !ago);
   stage.prop(ago <= 1 ? told.prop : null);
   $('#before').disabled = !EVENTS.some(e => e.year < year); $('#after').disabled = !EVENTS.some(e => e.year > year);
-  for (const t of $('#ticks').querySelectorAll('i')) t.classList.toggle('on', +t.dataset.year === year);
+  for (const t of $('#ticks').querySelectorAll('i')) { t.classList.toggle('on', +t.dataset.year === year); t.classList.toggle('done', +t.dataset.year < year); }
 
   const list = ITEMS.map(x => perDollar(x.id, year)), n = list[state.item], p = price(item.id, year);
   stage.amounts(list, snap);
@@ -106,14 +121,14 @@ function show({ quiet = false, snap = false } = {}) {
 }
 function choose(i) {
   if (i === state.item) return;
-  state.item = i; sound.wake(); drawChart(); show();
+  state.item = i; sound.wake(); sound.settle(); drawChart(); show();
 }
-function go(year, { quiet = true, follow = false } = {}) {
+function go(year, { quiet = true, follow = false, passing = false } = {}) {
   year = Math.max(FIRST, Math.min(LAST, Math.round(year)));
   if (year === state.year) return;
   state.year = year; sound.tick();
   const e = eventAt(year);
-  if (e) { sound.chime(); if (follow) { const i = ITEMS.findIndex(x => x.id === e.item); stage.select(i, true); state.item = i; drawChart(); } }
+  if (e) { if (!passing) sound.press(); if (follow) { const i = ITEMS.findIndex(x => x.id === e.item); stage.select(i, true); state.item = i; drawChart(); } }
   show({ quiet });
 }
 
@@ -126,8 +141,8 @@ function glide(to, done) {
   const from = state.year, t0 = performance.now(), length = Math.min(2600, 500 + Math.abs(to - from) * 22);
   const frame = t => {
     const k = Math.max(0, Math.min(1, (t - t0) / length)), e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
-    go(from + (to - from) * e);
-    if (k < 1) ride = requestAnimationFrame(frame); else { ride = 0; done?.(); }
+    go(from + (to - from) * e, { passing: true });
+    if (k < 1) ride = requestAnimationFrame(frame); else { ride = 0; if (eventAt(state.year)) sound.press(); done?.(); }
   };
   ride = requestAnimationFrame(frame);
 }
@@ -181,13 +196,13 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
 });
 
-function mute(on) { sound.setSound(on); $('#sound').textContent = on ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', on); try { localStorage.setItem('dollar-sound', on ? '1' : '0'); } catch { /* private mode */ } }
+function mute(on) { sound.setSound(on); $('#sound > span').textContent = on ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', on); try { localStorage.setItem('dollar-sound', on ? '1' : '0'); } catch { /* private mode */ } }
 $('#sound').onclick = () => { sound.wake(); mute($('#sound').getAttribute('aria-pressed') !== 'true'); };
 try { if (localStorage.getItem('dollar-sound') === '0') mute(false); } catch { /* private mode */ }
 
 let undo = null, undoTimer;
 $('#reset').onclick = () => {
-  const b = $('#reset'), to = undo ?? HOME;
+  const b = $('#reset > span'), to = undo ?? HOME;
   clearTimeout(undoTimer);
   undo = undo ? null : { ...state }; b.textContent = undo ? 'Undo reset' : 'Reset';
   if (undo) undoTimer = setTimeout(() => { undo = null; b.textContent = 'Reset'; }, 8000);

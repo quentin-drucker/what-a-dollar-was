@@ -67,7 +67,7 @@ export function createStage(canvas, items, { onSelect, onDrop, still }) {
       const s = pile.state[i], want = pile.count > i + 0.004 ? 1 : 0, before = s.x;
       if (still()) { s.x = want; s.v = 0; } else spring(s, want, want ? 210 : 260, want ? 15 : 30, dt);
       if (Math.abs(s.x - want) > 0.002 || Math.abs(s.v) > 0.01) moving = true; else { s.x = want; s.v = 0; }
-      if (want && before < 0.75 && s.x >= 0.75) onDrop(pile.id, i / pile.slots.length);
+      if (want && before < 0.75 && s.x >= 0.75) onDrop(pile.id, i / pile.slots.length, Math.sin(pile.holder.rotation.y + turn.x) * 0.5);
       const k = Math.max(0.0001, s.x), drop = Math.max(0, 1 - s.x);
       P.set(slot.x, slot.y + drop * 1.1, slot.z); Q.setFromEuler(E.set(slot.lean ?? 0, slot.turn, 0)); S.set(k, k * (2 - k > 0.6 ? 2 - k : 0.6), k);
       pile.mesh.setMatrixAt(i, M.compose(P, Q, S));
